@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Приглашение в кино</title>
+  <style>
+    :root {
+      --bg-deep: #0a0a0a;
+      --bg-soft: #111111;
+      --red: #e63946;
+      --pink: #ff6b9d;
+      --white: #f8f8f8;
+      --white-dim: rgba(248, 248, 248, 0.65);
+      --glow-red: rgba(230, 57, 70, 0.35);
+      --glow-pink: rgba(255, 107, 157, 0.25);
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: var(--font-serif);
+      color: var(--white);
+      background: radial-gradient(ellipse 120% 80% at 50% 20%, #1a0a0e 0%, var(--bg-deep) 45%, #050505 100%);
+      min-height: 100dvh;
+      position: relative;
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 180px 180px;
+    }
+
+    #photo-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+
+    .photo-flash {
+      --rot: 0deg;
+      position: absolute;
+      width: clamp(80px, 18vw, 160px);
+      height: clamp(80px, 18vw, 160px);
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 107, 157, 0.25);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), 0 0 24px var(--glow-pink);
+      opacity: 0;
+      transform: rotate(var(--rot)) scale(0.92);
+      transition: opacity 0.35s var(--ease-out), transform 0.35s var(--ease-out);
+    }
+
+    .photo-flash.visible {
+      opacity: 0.95;
+      transform: rotate(var(--rot)) scale(1);
+    }
+
+    .photo-flash.fade-out {
+      opacity: 0;
+      transform: rotate(var(--rot)) scale(0.95);
+    }
+
+    #particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    main {
+      position: relative;
+      z-index: 10;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    section {
+      width: 100%;
+      max-width: 720px;
+      text-align: center;
+    }
+
+    section[hidden] {
+      display: none !important;
+    }
+
+    /* Intro */
+    #intro {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 60dvh;
+      transition: opacity 0.8s var(--ease-out);
+    }
+
+    #intro.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #intro-text {
+      font-size: clamp(1.15rem, 3.5vw, 1.65rem);
+      line-height: 1.65;
+      letter-spacing: 0.02em;
+      color: var(--white-dim);
+      min-height: 3.5em;
+      max-width: 90vw;
+      font-weight: 400;
+    }
+
+    #intro-text .cursor {
+      display: inline-block;
+      color: var(--pink);
+      animation: blink 0.9s step-end infinite;
+      margin-left: 1px;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    #reveal-btn {
+      margin-top: 2.5rem;
+      opacity: 0;
+      transform: translateY(20px);
+      pointer-events: none;
+    }
+
+    #reveal-btn.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      animation: fadeInUp 1s var(--ease-out) forwards;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-sans);
+      font-size: clamp(0.95rem, 2.5vw, 1.1rem);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      padding: 1rem 2.25rem;
+      border: 1px solid rgba(255, 107, 157, 0.35);
+      border-radius: 999px;
+      background: rgba(230, 57, 70, 0.12);
+      color: var(--white);
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), 0 0 20px var(--glow-red);
+      transition: transform 0.35s var(--ease-out), background 0.35s var(--ease-out),
+                  box-shadow 0.35s var(--ease-out), border-color 0.35s var(--ease-out);
+    }
+
+    .btn:hover {
+      transform: scale(1.03);
+      background: rgba(230, 57, 70, 0.28);
+      border-color: rgba(255, 107, 157, 0.55);
+      box-shadow: 0 6px 32px rgba(0, 0, 0, 0.4), 0 0 36px var(--glow-pink);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      font-size: clamp(1.05rem, 3vw, 1.25rem);
+      padding: 1.15rem 2.75rem;
+      background: linear-gradient(135deg, rgba(230, 57, 70, 0.2), rgba(255, 107, 157, 0.15));
+    }
+
+    /* Question */
+    #question {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+    }
+
+    #question.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #question.fade-out {
+      opacity: 0;
+      transform: translateY(-12px);
+      transition-duration: 0.6s;
+    }
+
+    #question h1 {
+      font-size: clamp(1.75rem, 5vw, 3rem);
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      line-height: 1.35;
+      margin-bottom: 2.5rem;
+      text-shadow: 0 0 40px var(--glow-pink), 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Love question */
+    #love-question {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+    }
+
+    #love-question.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #love-question.fade-out {
+      opacity: 0;
+      transform: translateY(-12px);
+      transition-duration: 0.6s;
+    }
+
+    #love-question h1 {
+      font-size: clamp(1.75rem, 5vw, 3rem);
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      line-height: 1.35;
+      margin-bottom: 2.5rem;
+      text-shadow: 0 0 40px var(--glow-pink), 0 2px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .love-btn-area {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .no-escape-zone {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      width: min(100%, 560px);
+      min-height: clamp(9rem, 24vh, 13rem);
+      margin: 0 auto;
+      padding: 1.5rem 1.75rem;
+      border: 1.5px dashed rgba(255, 107, 157, 0.42);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.04);
+      box-shadow: inset 0 0 24px rgba(255, 107, 157, 0.06);
+      overflow: hidden;
+    }
+
+    #love-yes {
+      position: relative;
+      z-index: 12;
+      flex-shrink: 0;
+    }
+
+    #love-yes.pinned {
+      position: absolute;
+      margin: 0;
+    }
+
+    #love-no {
+      position: relative;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(248, 248, 248, 0.5);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    #love-no.runaway {
+      position: absolute;
+      margin: 0;
+      transition: left 0.22s var(--ease-out), top 0.22s var(--ease-out);
+    }
+
+    #love-no:hover {
+      transform: none;
+    }
+
+    /* Success */
+    #success {
+      opacity: 0;
+    }
+
+    #success.active {
+      animation: successIn 1.2s var(--ease-out) forwards;
+    }
+
+    @keyframes successIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #success h2 {
+      font-size: clamp(1.5rem, 4.5vw, 2.25rem);
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      margin-bottom: 1.25rem;
+      color: var(--white);
+      text-shadow: 0 0 30px var(--glow-pink);
+      animation: stagger 0.8s var(--ease-out) 0.1s both;
+    }
+
+    #success p {
+      font-family: var(--font-sans);
+      font-size: clamp(1rem, 2.8vw, 1.2rem);
+      line-height: 1.7;
+      color: var(--white-dim);
+      max-width: 28em;
+      margin: 0 auto;
+      animation: stagger 0.8s var(--ease-out) 0.35s both;
+    }
+
+    @keyframes stagger {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Footer */
+    #signature {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: var(--font-sans);
+      font-size: clamp(0.75rem, 2vw, 0.875rem);
+      color: rgba(248, 248, 248, 0.35);
+      letter-spacing: 0.08em;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.8s var(--ease-out);
+      pointer-events: none;
+    }
+
+    #signature.visible {
+      opacity: 1;
+    }
+
+    #signature.dimmed {
+      opacity: 0.6;
+    }
+
+    /* Screen fade overlay for transition */
+    #screen-fade {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s var(--ease-out);
+    }
+
+    #screen-fade.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      #intro-text .cursor {
+        display: none;
+      }
+
+      .photo-flash {
+        display: none !important;
+      }
+    }
+
+    @media (max-width: 480px) {
+      main {
+        padding: 1.5rem 1rem 3.5rem;
+      }
+
+      .btn-group {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .btn-group .btn {
+        width: 100%;
+        max-width: 280px;
+      }
+
+      .photo-flash {
+        width: clamp(70px, 22vw, 120px);
+        height: clamp(70px, 22vw, 120px);
+      }
+
+      #reveal-btn {
+        margin-top: 2rem;
+      }
+
+      #love-question h1 {
+        margin-bottom: 1.75rem;
+        font-size: clamp(1.5rem, 6vw, 2rem);
+      }
+
+      .no-escape-zone {
+        width: 100%;
+        max-width: min(100%, 92vw);
+        min-height: clamp(16rem, 42vh, 20rem);
+        padding: 1.15rem 0.85rem;
+        gap: 0.75rem;
+      }
+
+      .no-escape-zone .btn {
+        width: 100%;
+        max-width: 220px;
+        padding: 0.9rem 1.5rem;
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div id="photo-layer" aria-hidden="true"></div>
+  <canvas id="particles" aria-hidden="true"></canvas>
+  <div id="screen-fade" aria-hidden="true"></div>
+
+  <main>
+    <section id="intro">
+      <p id="intro-text" aria-live="polite"><span class="cursor">|</span></p>
+      <button type="button" id="reveal-btn" class="btn btn-primary">Нажми сюда ❤️</button>
+    </section>
+
+    <section id="love-question" hidden>
+      <h1>Любишь ли ты меня? ❤️</h1>
+      <div class="love-btn-area">
+        <div id="no-escape-zone" class="no-escape-zone">
+          <button type="button" id="love-yes" class="btn">Да ❤️</button>
+          <button type="button" id="love-no" class="btn">Нет</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="question" hidden>
+      <h1>Я приглашаю тебя, моя любовь, на свидание в кино 11–12 июня? 🍿</h1>
+      <div class="btn-group">
+        <button type="button" class="btn cinema-yes-btn">Да ❤️</button>
+        <button type="button" class="btn cinema-yes-btn">Конечно да ❤️</button>
+      </div>
+    </section>
+
+    <section id="success" hidden>
+      <h2>Отлично 😊</h2>
+      <p>Тогда с меня — фильм, смешные шутки и хорошее настроение, а с тебя — присутствие и отличное настроение. Будь, как всегда, самой неотразимой.</p>
+    </section>
+  </main>
+
+  <footer id="signature">Жду твоего ответа ❤️</footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PHRASES = [
+        'Я долго думал...',
+        'Написать обычным сообщением было бы слишком просто.',
+        'Поэтому я сделал для тебя целый сайт.',
+        'Чтобы задать тебе несколько вопросов.))'
+      ];
+
+      const PHOTO_FILES = [
+        '1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.jpg', '6.jpg', '7.jpg', '8.jpg',
+        '9.jpg', '10.jpg', '11.jpg', '12.jpg', '13.jpg', '14.jpg', '15.jpg', '16.jpg'
+      ];
+      const PHOTO_DIRS = ['Foto/'];
+
+      const PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG', 'WEBP'];
+      const PHOTO_MAX_INDEX = 30;
+
+      const PAUSE_BEFORE_BUTTON_MS = 2500;
+      const TYPE_SPEED_MS = 52;
+      const PHRASE_PAUSE_MS = 800;
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let isMobile = window.innerWidth <= 480;
+
+      let phase = 'intro';
+      let validPhotos = [];
+      let particlesAnimating = false;
+      let noBtnInitialized = false;
+      let lastNoPos = null;
+
+      const introEl = document.getElementById('intro');
+      const introTextEl = document.getElementById('intro-text');
+      const revealBtn = document.getElementById('reveal-btn');
+      const questionEl = document.getElementById('question');
+      const loveQuestionEl = document.getElementById('love-question');
+      const successEl = document.getElementById('success');
+      const signatureEl = document.getElementById('signature');
+      const screenFade = document.getElementById('screen-fade');
+      const photoLayer = document.getElementById('photo-layer');
+      const canvas = document.getElementById('particles');
+      const ctx = canvas.getContext('2d');
+      const cinemaYesBtns = document.querySelectorAll('.cinema-yes-btn');
+      const loveYesBtn = document.getElementById('love-yes');
+      const loveNoBtn = document.getElementById('love-no');
+      const noEscapeZone = document.getElementById('no-escape-zone');
+
+      function buildPhotoCandidates() {
+        const set = new Set();
+        for (const file of PHOTO_FILES) {
+          for (const dir of PHOTO_DIRS) set.add(dir + file);
+        }
+        for (let i = 1; i <= PHOTO_MAX_INDEX; i++) {
+          for (const ext of PHOTO_EXTENSIONS) {
+            for (const dir of PHOTO_DIRS) set.add(`${dir}photo${i}.${ext}`);
+          }
+        }
+        return [...set];
+      }
+
+      function probePhoto(src) {
+        return new Promise(resolve => {
+          const img = new Image();
+          img.onload = () => resolve(src);
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+      }
+
+      async function validatePhotos() {
+        const candidates = buildPhotoCandidates();
+        const batchSize = 10;
+        validPhotos = [];
+
+        for (let i = 0; i < candidates.length; i += batchSize) {
+          const batch = candidates.slice(i, i + batchSize);
+          const results = await Promise.all(batch.map(probePhoto));
+          results.filter(Boolean).forEach(src => {
+            if (!validPhotos.includes(src)) validPhotos.push(src);
+          });
+        }
+      }
+
+      function delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+
+      function random(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function randomInt(min, max) {
+        return Math.floor(random(min, max + 1));
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      window.addEventListener('resize', () => {
+        isMobile = window.innerWidth <= 480;
+        resizeCanvas();
+        if (noBtnInitialized && loveNoBtn.classList.contains('runaway') && !loveQuestionEl.hidden) {
+          noEscapeZone.style.width = '';
+          noEscapeZone.style.height = '';
+          lockEscapeZoneSize();
+          pinYesButton();
+          positionNoButtonNearYes();
+        }
+      });
+      resizeCanvas();
+
+      /* ---- Photo flashes ---- */
+      let photoProbeQueue = [];
+      let photoProbeCursor = 0;
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      async function findNextPhoto() {
+        if (validPhotos.length > 0) return pick(validPhotos);
+
+        if (photoProbeQueue.length === 0) {
+          photoProbeQueue = shuffle(buildPhotoCandidates());
+          photoProbeCursor = 0;
+        }
+
+        while (photoProbeCursor < photoProbeQueue.length) {
+          const src = photoProbeQueue[photoProbeCursor++];
+          if (validPhotos.includes(src)) return src;
+          const found = await probePhoto(src);
+          if (found) {
+            validPhotos.push(found);
+            return found;
+          }
+        }
+
+        return null;
+      }
+
+      let lastPhotoPos = null;
+
+      function getContentAvoidRect() {
+        const sections = [introEl, loveQuestionEl, questionEl, successEl].filter(s => !s.hidden);
+        let top = Infinity;
+        let left = Infinity;
+        let right = -Infinity;
+        let bottom = -Infinity;
+
+        sections.forEach(section => {
+          const rect = section.getBoundingClientRect();
+          if (!rect.width && !rect.height) return;
+          top = Math.min(top, rect.top);
+          left = Math.min(left, rect.left);
+          right = Math.max(right, rect.right);
+          bottom = Math.max(bottom, rect.bottom);
+        });
+
+        if (signatureEl.classList.contains('visible')) {
+          const sig = signatureEl.getBoundingClientRect();
+          bottom = Math.max(bottom, sig.bottom);
+        }
+
+        if (top === Infinity) {
+          const rect = introEl.getBoundingClientRect();
+          return { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom };
+        }
+
+        return { top, left, right, bottom };
+      }
+
+      function photoHitsContent(x, y, size, gap) {
+        const content = getContentAvoidRect();
+        return !(
+          x + size < content.left - gap ||
+          x > content.right + gap ||
+          y + size < content.top - gap ||
+          y > content.bottom + gap
+        );
+      }
+
+      function getSafePhotoPosition(size) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const pad = 10;
+        const gap = isMobile ? 14 : 22;
+        const content = getContentAvoidRect();
+        const spots = [];
+
+        if (content.top > size + pad + gap) {
+          spots.push(() => ({
+            x: random(pad, vw - size - pad),
+            y: random(pad, content.top - size - gap)
+          }));
+        }
+
+        if (vh - content.bottom > size + pad + gap) {
+          spots.push(() => ({
+            x: random(pad, vw - size - pad),
+            y: random(content.bottom + gap, vh - size - pad)
+          }));
+        }
+
+        if (content.left > size + pad + gap) {
+          spots.push(() => ({
+            x: random(pad, content.left - size - gap),
+            y: random(pad, vh - size - pad)
+          }));
+        }
+
+        if (vw - content.right > size + pad + gap) {
+          spots.push(() => ({
+            x: random(content.right + gap, vw - size - pad),
+            y: random(pad, vh - size - pad)
+          }));
+        }
+
+        if (!spots.length) {
+          spots.push(
+            () => ({ x: pad, y: pad }),
+            () => ({ x: vw - size - pad, y: pad }),
+            () => ({ x: pad, y: vh - size - pad }),
+            () => ({ x: vw - size - pad, y: vh - size - pad })
+          );
+        }
+
+        const minDist = isMobile ? 55 : 80;
+        const shuffled = shuffle(spots);
+
+        for (let i = 0; i < 40; i++) {
+          const pos = shuffled[i % shuffled.length]();
+          if (photoHitsContent(pos.x, pos.y, size, 4)) continue;
+          if (lastPhotoPos && Math.hypot(pos.x - lastPhotoPos.x, pos.y - lastPhotoPos.y) < minDist) continue;
+          lastPhotoPos = pos;
+          return pos;
+        }
+
+        const pos = shuffled[0]();
+        lastPhotoPos = pos;
+        return pos;
+      }
+
+      async function spawnPhotoFlash() {
+        if (reducedMotion) return;
+
+        const src = await findNextPhoto();
+        if (!src) return;
+
+        const img = document.createElement('img');
+        img.className = 'photo-flash';
+        img.alt = '';
+        img.draggable = false;
+        img.decoding = 'async';
+
+        const size = isMobile ? random(80, 110) : random(90, 140);
+        img.style.width = size + 'px';
+        img.style.height = size + 'px';
+
+        const pos = getSafePhotoPosition(size);
+        const rotation = random(-8, 8);
+
+        img.style.top = pos.y + 'px';
+        img.style.left = pos.x + 'px';
+        img.style.setProperty('--rot', rotation + 'deg');
+
+        const showPhoto = () => {
+          if (!validPhotos.includes(src)) validPhotos.push(src);
+          requestAnimationFrame(() => img.classList.add('visible'));
+          setTimeout(() => img.classList.add('fade-out'), 1000);
+          setTimeout(() => img.remove(), 1400);
+        };
+
+        img.onload = showPhoto;
+        img.onerror = () => img.remove();
+        photoLayer.appendChild(img);
+        img.src = src;
+        if (img.complete && img.naturalWidth > 0) showPhoto();
+      }
+
+      function schedulePhotoFlash() {
+        if (reducedMotion) return;
+
+        const minInterval = isMobile ? 900 : 700;
+        const maxInterval = isMobile ? 1600 : 1400;
+        setTimeout(async () => {
+          try {
+            await spawnPhotoFlash();
+          } catch (err) {
+            /* keep flashes running */
+          }
+          schedulePhotoFlash();
+        }, random(minInterval, maxInterval));
+      }
+
+      /* ---- Typewriter ---- */
+      async function typePhrase(text) {
+        if (reducedMotion) {
+          introTextEl.innerHTML = text;
+          return;
+        }
+
+        introTextEl.innerHTML = '<span class="cursor">|</span>';
+        for (let i = 0; i < text.length; i++) {
+          const displayed = text.slice(0, i + 1);
+          introTextEl.innerHTML = displayed + '<span class="cursor">|</span>';
+          await delay(TYPE_SPEED_MS);
+        }
+        introTextEl.innerHTML = text;
+      }
+
+      async function runIntro() {
+        for (let i = 0; i < PHRASES.length; i++) {
+          await typePhrase(PHRASES[i]);
+          if (i < PHRASES.length - 1) {
+            introTextEl.style.opacity = '0';
+            introTextEl.style.transition = 'opacity 0.5s ease';
+            await delay(PHRASE_PAUSE_MS);
+            introTextEl.style.opacity = '1';
+            introTextEl.style.transition = '';
+          }
+        }
+
+        phase = 'pause';
+        await delay(PAUSE_BEFORE_BUTTON_MS);
+
+        phase = 'reveal';
+        revealBtn.classList.add('show');
+        signatureEl.classList.add('visible');
+      }
+
+      /* ---- Transitions ---- */
+      async function showLoveQuestion() {
+        phase = 'love';
+        screenFade.classList.add('active');
+        await delay(700);
+
+        introEl.classList.add('fade-out');
+        introEl.hidden = true;
+
+        loveQuestionEl.hidden = false;
+        requestAnimationFrame(() => {
+          loveQuestionEl.classList.add('active');
+          initRunawayNoButton();
+        });
+
+        screenFade.classList.remove('active');
+      }
+
+      async function showCinemaQuestion() {
+        phase = 'question';
+        screenFade.classList.add('active');
+        await delay(700);
+
+        loveQuestionEl.classList.add('fade-out');
+        await delay(500);
+        loveQuestionEl.hidden = true;
+
+        questionEl.hidden = false;
+        requestAnimationFrame(() => questionEl.classList.add('active'));
+
+        screenFade.classList.remove('active');
+      }
+
+      function getNoButtonSize() {
+        return {
+          w: loveNoBtn.offsetWidth || loveNoBtn.getBoundingClientRect().width || 100,
+          h: loveNoBtn.offsetHeight || loveNoBtn.getBoundingClientRect().height || 44
+        };
+      }
+
+      function getYesLocalRect() {
+        const zoneRect = noEscapeZone.getBoundingClientRect();
+        const yesRect = loveYesBtn.getBoundingClientRect();
+        const left = yesRect.left - zoneRect.left;
+        const top = yesRect.top - zoneRect.top;
+        return {
+          left,
+          top,
+          right: left + yesRect.width,
+          bottom: top + yesRect.height,
+          width: yesRect.width,
+          height: yesRect.height,
+          cx: left + yesRect.width / 2,
+          cy: top + yesRect.height / 2
+        };
+      }
+
+      function clampNoButtonPosition(x, y) {
+        const pad = isMobile ? 6 : 8;
+        const { w: bw, h: bh } = getNoButtonSize();
+        const maxX = Math.max(pad, noEscapeZone.clientWidth - bw - pad);
+        const maxY = Math.max(pad, noEscapeZone.clientHeight - bh - pad);
+        return {
+          x: Math.min(Math.max(pad, x), maxX),
+          y: Math.min(Math.max(pad, y), maxY)
+        };
+      }
+
+      function overlapsYes(x, y, yes, bw, bh, margin) {
+        return !(
+          x + bw <= yes.left - margin ||
+          x >= yes.right + margin ||
+          y + bh <= yes.top - margin ||
+          y >= yes.bottom + margin
+        );
+      }
+
+      function pinYesButton() {
+        if (loveYesBtn.classList.contains('pinned')) return;
+        const zoneRect = noEscapeZone.getBoundingClientRect();
+        const rect = loveYesBtn.getBoundingClientRect();
+        loveYesBtn.classList.add('pinned');
+        loveYesBtn.style.left = (rect.left - zoneRect.left) + 'px';
+        loveYesBtn.style.top = (rect.top - zoneRect.top) + 'px';
+      }
+
+      function lockEscapeZoneSize() {
+        const minW = isMobile ? Math.min(window.innerWidth - 36, 400) : 560;
+        const minH = isMobile ? Math.max(300, window.innerHeight * 0.36) : 260;
+        noEscapeZone.style.width = Math.max(noEscapeZone.offsetWidth, minW) + 'px';
+        noEscapeZone.style.height = Math.max(noEscapeZone.offsetHeight, minH) + 'px';
+      }
+
+      function getCurrentNoLocalPos() {
+        if (lastNoPos) return lastNoPos;
+        const x = parseFloat(loveNoBtn.style.left);
+        const y = parseFloat(loveNoBtn.style.top);
+        if (!Number.isNaN(x) && !Number.isNaN(y)) return { x, y };
+        const zoneRect = noEscapeZone.getBoundingClientRect();
+        const rect = loveNoBtn.getBoundingClientRect();
+        return { x: rect.left - zoneRect.left, y: rect.top - zoneRect.top };
+      }
+
+      function tryPlaceNoButton(x, y, yes, bw, bh, margin, current) {
+        const pos = clampNoButtonPosition(x, y);
+        if (overlapsYes(pos.x, pos.y, yes, bw, bh, margin)) return null;
+        const moved = Math.hypot(pos.x - current.x, pos.y - current.y);
+        return { pos, moved };
+      }
+
+      function positionNoButtonNearYes() {
+        const yes = getYesLocalRect();
+        const { w: bw, h: bh } = getNoButtonSize();
+        const zw = noEscapeZone.clientWidth;
+        const zh = noEscapeZone.clientHeight;
+        const margin = 8;
+        const pad = isMobile ? 10 : 12;
+        const current = getCurrentNoLocalPos();
+
+        let best = null;
+        let bestMoved = -1;
+
+        for (let i = 0; i < 36; i++) {
+          const attempt = tryPlaceNoButton(
+            random(pad, Math.max(pad, zw - bw - pad)),
+            random(pad, Math.max(pad, zh - bh - pad)),
+            yes, bw, bh, margin, current
+          );
+          if (!attempt) continue;
+          if (attempt.moved > bestMoved) {
+            bestMoved = attempt.moved;
+            best = attempt.pos;
+          }
+        }
+
+        if (!best || bestMoved < 36) {
+          const hop = isMobile ? random(55, 120) : random(70, 150);
+          for (let i = 0; i < 24; i++) {
+            const angle = random(0, Math.PI * 2);
+            const attempt = tryPlaceNoButton(
+              current.x + Math.cos(angle) * hop,
+              current.y + Math.sin(angle) * hop,
+              yes, bw, bh, margin, current
+            );
+            if (!attempt) continue;
+            if (attempt.moved > bestMoved) {
+              bestMoved = attempt.moved;
+              best = attempt.pos;
+            }
+          }
+        }
+
+        if (!best) {
+          for (let i = 0; i < 40; i++) {
+            const attempt = tryPlaceNoButton(
+              random(pad, Math.max(pad, zw - bw - pad)),
+              random(pad, Math.max(pad, zh - bh - pad)),
+              yes, bw, bh, margin, current
+            );
+            if (attempt) {
+              best = attempt.pos;
+              break;
+            }
+          }
+        }
+
+        if (!best) {
+          best = clampNoButtonPosition(yes.right + margin, yes.bottom + margin);
+        }
+
+        lastNoPos = { x: best.x, y: best.y };
+        loveNoBtn.style.left = best.x + 'px';
+        loveNoBtn.style.top = best.y + 'px';
+      }
+
+      function activateRunawayNoButton() {
+        if (!loveNoBtn.classList.contains('runaway')) {
+          lockEscapeZoneSize();
+          pinYesButton();
+          const zoneRect = noEscapeZone.getBoundingClientRect();
+          const rect = loveNoBtn.getBoundingClientRect();
+          loveNoBtn.classList.add('runaway');
+          loveNoBtn.style.left = (rect.left - zoneRect.left) + 'px';
+          loveNoBtn.style.top = (rect.top - zoneRect.top) + 'px';
+        }
+        positionNoButtonNearYes();
+      }
+
+      function initRunawayNoButton() {
+        if (noBtnInitialized) return;
+        noBtnInitialized = true;
+
+        loveNoBtn.classList.remove('runaway');
+        loveNoBtn.style.left = '';
+        loveNoBtn.style.top = '';
+        loveYesBtn.classList.remove('pinned');
+        loveYesBtn.style.left = '';
+        loveYesBtn.style.top = '';
+        noEscapeZone.style.width = '';
+        noEscapeZone.style.height = '';
+        lastNoPos = null;
+
+        let lastEscapeAt = 0;
+        const escape = (e) => {
+          e.preventDefault();
+          const now = Date.now();
+          if (now - lastEscapeAt < 280) return;
+          lastEscapeAt = now;
+          activateRunawayNoButton();
+        };
+
+        loveNoBtn.addEventListener('pointerdown', escape);
+      }
+
+      async function showSuccess() {
+        phase = 'success';
+        questionEl.classList.add('fade-out');
+        await delay(600);
+        questionEl.hidden = true;
+
+        successEl.hidden = false;
+        successEl.classList.add('active');
+        signatureEl.classList.add('dimmed');
+        phase = 'done';
+      }
+
+      /* ---- Particles ---- */
+      const COLORS = ['#e63946', '#ff6b9d', '#f8f8f8', '#ff8fab', '#c9184a'];
+
+      function drawHeart(c, x, y, size, rotation) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(rotation);
+        c.beginPath();
+        const s = size / 2;
+        c.moveTo(0, s * 0.3);
+        c.bezierCurveTo(0, 0, -s, 0, -s, s * 0.3);
+        c.bezierCurveTo(-s, s * 0.7, 0, s, 0, s * 1.2);
+        c.bezierCurveTo(0, s, s, s * 0.7, s, s * 0.3);
+        c.bezierCurveTo(s, 0, 0, 0, 0, s * 0.3);
+        c.fill();
+        c.restore();
+      }
+
+      function drawStar(c, x, y, size, rotation) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(rotation);
+        c.beginPath();
+        const spikes = 5;
+        const outer = size / 2;
+        const inner = outer * 0.4;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outer : inner;
+          const a = (Math.PI / spikes) * i - Math.PI / 2;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      function createParticles() {
+        const particles = [];
+        const count = reducedMotion ? 30 : 120;
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+
+        for (let i = 0; i < count; i++) {
+          const type = pick(['heart', 'star', 'confetti']);
+          particles.push({
+            x: cx + random(-40, 40),
+            y: cy + random(-20, 20),
+            vx: random(-6, 6),
+            vy: random(-14, -4),
+            gravity: random(0.15, 0.35),
+            rotation: random(0, Math.PI * 2),
+            rotSpeed: random(-0.15, 0.15),
+            size: random(8, 18),
+            color: pick(COLORS),
+            type,
+            life: 1,
+            decay: random(0.008, 0.016)
+          });
+        }
+        return particles;
+      }
+
+      function launchParticles() {
+        if (particlesAnimating) return;
+        particlesAnimating = true;
+        phase = 'celebration';
+
+        let particles = createParticles();
+        const start = performance.now();
+        const duration = reducedMotion ? 800 : 2800;
+
+        function frame(now) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          particles = particles.filter(p => p.life > 0);
+          particles.forEach(p => {
+            p.vy += p.gravity;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rotation += p.rotSpeed;
+            p.life -= p.decay;
+
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+
+            if (p.type === 'heart') {
+              drawHeart(ctx, p.x, p.y, p.size, p.rotation);
+            } else if (p.type === 'star') {
+              drawStar(ctx, p.x, p.y, p.size, p.rotation);
+            } else {
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rotation);
+              ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+              ctx.restore();
+            }
+          });
+
+          ctx.globalAlpha = 1;
+
+          if (now - start < duration && particles.length > 0) {
+            requestAnimationFrame(frame);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particlesAnimating = false;
+            showSuccess();
+          }
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      /* ---- Events ---- */
+      revealBtn.addEventListener('click', showLoveQuestion);
+
+      loveYesBtn.addEventListener('click', () => {
+        loveYesBtn.disabled = true;
+        loveYesBtn.style.pointerEvents = 'none';
+        loveNoBtn.style.pointerEvents = 'none';
+        showCinemaQuestion();
+      });
+
+      cinemaYesBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          cinemaYesBtns.forEach(b => { b.disabled = true; b.style.pointerEvents = 'none'; });
+          launchParticles();
+        });
+      });
+
+      /* ---- Init ---- */
+      schedulePhotoFlash();
+      validatePhotos();
+      runIntro();
+    })();
+  </script>
+</body>
+</html>
